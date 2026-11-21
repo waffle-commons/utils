@@ -21,8 +21,8 @@ final class Customer
         set => mb_strtolower($value);
     }
 
-    /** Fed by the `password` parameter under another name. */
-    public private(set) string $passwordHash;
+    /** Fed by the `password` parameter and kept in: private, so the reader never lists it as an output. */
+    private string $passwordHash;
 
     /** Computed: a virtual property with a `get` hook. */
     public string $display {
@@ -44,6 +44,11 @@ final class Customer
         public protected(set) ?string $nickname = null,
     ) {
         $this->email = $email;
-        $this->passwordHash = hash('sha256', $password);
+        $this->passwordHash = password_hash($password, PASSWORD_DEFAULT);
+    }
+
+    public function verifies(#[SensitiveParameter] string $password): bool
+    {
+        return password_verify($password, $this->passwordHash);
     }
 }

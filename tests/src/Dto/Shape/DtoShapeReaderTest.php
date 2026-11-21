@@ -67,12 +67,12 @@ final class DtoShapeReaderTest extends TestCase
     {
         $shape = new DtoShapeReader()->read(Customer::class);
 
-        // `alias` is write-only (a virtual property with only a `set` hook) and
-        // `schema` is static: neither is an output. `password` goes in and
-        // `passwordHash` comes out.
-        static::assertSame(['email', 'passwordHash', 'display', 'id', 'nickname'], $this->names($shape->outputs));
+        // `alias` is write-only (a virtual property with only a `set` hook),
+        // `schema` is static and `passwordHash` is private: none is an output.
+        // `password` goes in and stays in.
+        static::assertSame(['email', 'display', 'id', 'nickname'], $this->names($shape->outputs));
         static::assertSame(
-            [false, false, true, false, false],
+            [false, true, false, false],
             array_map(static fn(OutputField $output): bool => $output->computed, $shape->outputs),
         );
         static::assertNull($shape->output('password'));
