@@ -44,9 +44,10 @@ use function sprintf;
  *    (`public private(set)`, `public protected(set)`) and `readonly` change
  *    nothing for reading.
  *
- * The two sides are matched by name only, on purpose: a `password` parameter
- * hashed into a `passwordHash` property is accepted under one name and emitted
- * under the other.
+ * The two sides are matched by name only: a parameter and a property of the same
+ * name are one field, and a parameter with no readable property of its name is
+ * input only. Every readable property is an output, so a credential that comes
+ * in stays in a private property, never a public one.
  *
  * A field is an `int`, a `float`, a `string`, a `bool`, a backed enum, a nested
  * `#[Dto]` (`self` included), or an `array` whose element type `#[ListOf]`
