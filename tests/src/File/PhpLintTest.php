@@ -44,6 +44,7 @@ final class PhpLintTest extends TestCase
     public function testRefusesFrankenPhpWhichRunsTheFileInsteadOfLintingIt(): void
     {
         static::assertFalse(PhpLint::passes(__FILE__, '/usr/local/bin/frankenphp'), 'Refused, never run.');
+        static::assertFalse(PhpLint::passes(__FILE__, '/opt/FrankenPHP-1.13'), 'Whatever the binary is called.');
     }
 
     public function testACheckerThatCannotStartFailsTheCheck(): void

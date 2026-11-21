@@ -10,7 +10,9 @@ use function proc_close;
 use function proc_open;
 use function restore_error_handler;
 use function set_error_handler;
+use function str_contains;
 use function stream_get_contents;
+use function strtolower;
 
 /**
  * Checks a generated PHP file's syntax out of process (`php -l`), before it replaces a real one: the code
@@ -28,7 +30,7 @@ final readonly class PhpLint
     {
         // Under FrankenPHP's CLI, PHP_BINARY is frankenphp itself, and `frankenphp php-cli -l` does not lint: it
         // RUNS the file. Never hand it a generated file: the check fails, so the caller fails closed.
-        if (basename($php) === 'frankenphp') {
+        if (str_contains(strtolower(basename($php)), 'frankenphp')) {
             return false;
         }
 
