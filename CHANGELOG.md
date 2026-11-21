@@ -8,6 +8,7 @@ Released in lockstep with the Waffle Commons umbrella tag.
 ## [Unreleased]
 
 ### Added
+- `File\PhpLint::passes()`: a generated PHP file's syntax checked out of process (`php -l`), shared by the code generators (S-B2-10).
 - `File\AtomicFile::write()`: a file written whole or not at all (temporary file next to the target, unpredictable suffix, removed on failure, optional mode, lock and verification before the rename), for the components' six hand-rolled copies (M-api-async-10).
 
 ### Security
