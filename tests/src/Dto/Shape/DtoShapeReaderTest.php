@@ -176,26 +176,25 @@ final class DtoShapeReaderTest extends TestCase
     }
 
     /**
-     * M-api-async-09: supports() and whyUnsupported() are the rule read() enforces, so a caller can skip what read()
-     * would refuse, with the same reason.
+     * M-api-async-09: isDto() is the one rule for "is a DTO": a class (not an enum) marked #[Dto]. A #[Dto] class
+     * that is not instantiable is still a DTO, so read() refuses it with its reason rather than it being ignored.
+     *
+     * @return iterable<string, array{string, bool}>
      */
-    #[DataProvider('unreadableClasses')]
-    public function testSupportsAndWhyUnsupportedFollowTheRuleReadEnforces(string $class, string $reason): void
+    public static function dtoOrNot(): iterable
     {
-        $reader = new DtoShapeReader();
-
-        static::assertFalse($reader->supports($class));
-        $why = $reader->whyUnsupported($class);
-        static::assertNotNull($why);
-        static::assertStringStartsWith($reason, 'it ' . $why);
+        yield 'a concrete DTO' => [Customer::class, true];
+        yield 'an abstract #[Dto] class' => [AbstractShape::class, true];
+        yield 'a #[Dto] class with a private constructor' => [HiddenConstructor::class, true];
+        yield 'a class without #[Dto]' => [stdClass::class, false];
+        yield 'an enum' => [Status::class, false];
+        yield 'a missing class' => ['WaffleTests\\Commons\\Utils\\Dto\\Shape\\Fixture\\Missing', false];
     }
 
-    public function testAConcreteDtoIsSupported(): void
+    #[DataProvider('dtoOrNot')]
+    public function testIsDtoIsTheOneRule(string $class, bool $isDto): void
     {
-        $reader = new DtoShapeReader();
-
-        static::assertTrue($reader->supports(Customer::class));
-        static::assertNull($reader->whyUnsupported(Customer::class));
+        static::assertSame($isDto, DtoShapeReader::isDto($class));
     }
 
     #[DataProvider('unreadableClasses')]

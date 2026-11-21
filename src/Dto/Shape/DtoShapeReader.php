@@ -117,36 +117,17 @@ final readonly class DtoShapeReader
     }
 
     /**
-     * Whether a class is one this reader reads: the one rule for "is a #[Dto]" (M-api-async-09), which the
-     * interpreted provider and `serializer:compile` share.
-     *
-     * @assert-if-true class-string $class
+     * Whether a class is a DTO: a class (not an enum) marked #[Dto]. The one rule (M-api-async-09) the reader, the
+     * serializer's two paths and the OpenAPI generator share. A DTO that is not instantiable is still a DTO, so
+     * read() refuses it with its reason instead of it being silently ignored.
      */
-    public function supports(string $class): bool
+    public static function isDto(string $class): bool
     {
-        return $this->whyUnsupported($class) === null;
-    }
-
-    /**
-     * Why a class is not one this reader reads, or null when it is: not a class (an enum included), not marked
-     * #[Dto], or not instantiable (abstract, an interface, a private constructor).
-     */
-    public function whyUnsupported(string $class): ?string
-    {
-        if (!class_exists($class) || enum_exists($class)) {
-            return 'is not a class';
-        }
-
-        $reflection = new ReflectionClass($class);
-        if ($reflection->getAttributes(Dto::class) === []) {
-            return 'is not marked #[Dto]';
-        }
-
-        if (!$reflection->isInstantiable()) {
-            return 'is not instantiable: a DTO is a concrete class with a public constructor';
-        }
-
-        return null;
+        return (
+            class_exists($class)
+            && !enum_exists($class)
+            && new ReflectionClass($class)->getAttributes(Dto::class) !== []
+        );
     }
 
     /**
@@ -158,12 +139,24 @@ final readonly class DtoShapeReader
      */
     private function reflect(string $class): ReflectionClass
     {
-        $reason = $this->whyUnsupported($class);
-        if ($reason !== null) {
-            throw new UnsupportedDtoShapeException($class, '', $reason);
+        if (!self::isDto($class)) {
+            throw new UnsupportedDtoShapeException(
+                $class,
+                '',
+                !class_exists($class) || enum_exists($class) ? 'is not a class' : 'is not marked #[Dto]',
+            );
         }
 
-        return new ReflectionClass($class);
+        $reflection = new ReflectionClass($class);
+        if (!$reflection->isInstantiable()) {
+            throw new UnsupportedDtoShapeException(
+                $class,
+                '',
+                'is not instantiable: a DTO is a concrete class with a public constructor',
+            );
+        }
+
+        return $reflection;
     }
 
     /**
@@ -317,7 +310,7 @@ final readonly class DtoShapeReader
             return FieldType::enum($name, $backing, $nullable);
         }
 
-        if (class_exists($name) && new ReflectionClass($name)->getAttributes(Dto::class) !== []) {
+        if (class_exists($name) && self::isDto($name)) {
             return FieldType::dto($name, $nullable);
         }
 
