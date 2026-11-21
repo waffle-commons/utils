@@ -5,7 +5,6 @@ declare(strict_types=1);
 namespace WaffleTests\Commons\Utils\File;
 
 use PHPUnit\Framework\Attributes\CoversClass;
-use RuntimeException;
 use Waffle\Commons\Utils\File\PhpLint;
 use WaffleTests\Commons\Utils\AbstractTestCase as TestCase;
 
@@ -38,11 +37,20 @@ final class PhpLintTest extends TestCase
         }
     }
 
-    public function testACheckerThatCannotStartIsAnError(): void
+    /**
+     * `frankenphp php-cli -l` runs the file instead of linting it: the lint refuses that binary rather than
+     * execute generated code.
+     */
+    public function testRefusesFrankenPhpWhichRunsTheFileInsteadOfLintingIt(): void
     {
-        $this->expectException(RuntimeException::class);
-        $this->expectExceptionMessage('Failed to spawn the PHP syntax checker.');
+        static::assertFalse(PhpLint::passes(__FILE__, '/usr/local/bin/frankenphp'), 'Refused, never run.');
+    }
 
-        PhpLint::passes(__FILE__, '/nonexistent/php');
+    public function testACheckerThatCannotStartFailsTheCheck(): void
+    {
+        static::assertFalse(
+            PhpLint::passes(__FILE__, '/nonexistent/php'),
+            'A checker that cannot start fails the check.',
+        );
     }
 }

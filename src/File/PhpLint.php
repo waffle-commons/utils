@@ -4,8 +4,7 @@ declare(strict_types=1);
 
 namespace Waffle\Commons\Utils\File;
 
-use RuntimeException;
-
+use function basename;
 use function fclose;
 use function proc_close;
 use function proc_open;
@@ -20,14 +19,21 @@ use function stream_get_contents;
 final readonly class PhpLint
 {
     /**
-     * @param string $php The PHP binary that lints: the running one by default.
+     * False when the file does not parse, and also when it cannot be checked (fail closed): the checker cannot
+     * start, or the binary is frankenphp. Run code generators with the php CLI.
      *
-     * @throws RuntimeException When the PHP syntax checker cannot be started.
+     * @param string $php The PHP binary that lints: the running one by default.
      */
     public static function passes(string $path, string $php = PHP_BINARY): bool
     {
+        // Under FrankenPHP's CLI, PHP_BINARY is frankenphp itself, and `frankenphp php-cli -l` does not lint: it
+        // RUNS the file. Never hand it a generated file: the check fails, so the caller fails closed.
+        if (basename($php) === 'frankenphp') {
+            return false;
+        }
+
         $pipes = [];
-        // Its start-up warning is kept quiet, without `@`: a checker that cannot start is the exception below.
+        // Its start-up warning is kept quiet, without `@`: a checker that cannot start fails the check.
         set_error_handler(static fn(): bool => true);
         try {
             $process = proc_open([$php, '-l', $path], [1 => ['pipe', 'w'], 2 => ['pipe', 'w']], $pipes);
@@ -36,7 +42,7 @@ final readonly class PhpLint
         }
 
         if ($process === false) {
-            throw new RuntimeException('Failed to spawn the PHP syntax checker.');
+            return false;
         }
 
         // Every pipe is drained before it is closed: an unread pipe can make the child receive SIGPIPE while it

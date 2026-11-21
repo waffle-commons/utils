@@ -29,7 +29,7 @@ final readonly class AtomicFile
     /**
      * @param int|null                    $mode   The permissions to give the file, or null for the umask's.
      * @param bool                        $lock   Whether to take an exclusive lock while writing the temporary file.
-     * @param (Closure(string): bool)|null $verify Given the temporary path; false refuses the write.
+     * @param (Closure(string): bool)|null $verify Given the temporary path; false (or an exception, rethrown) refuses the write.
      *
      * @throws \Random\RandomException When the platform CSPRNG is unavailable.
      */
@@ -42,14 +42,20 @@ final readonly class AtomicFile
     ): bool {
         $temporary = $path . '.' . bin2hex(random_bytes(16)) . '.tmp';
 
-        $written =
-            self::quietly(static fn(): bool => file_put_contents($temporary, $contents, $lock ? LOCK_EX : 0) !== false)
-            && ($mode === null || self::quietly(static fn(): bool => chmod($temporary, $mode)))
-            && ($verify === null || $verify($temporary))
-            && self::quietly(static fn(): bool => rename($temporary, $path));
-
-        if (!$written && is_file($temporary)) {
-            self::quietly(static fn(): bool => unlink($temporary));
+        $written = false;
+        try {
+            $written =
+                self::quietly(
+                    static fn(): bool => file_put_contents($temporary, $contents, $lock ? LOCK_EX : 0) !== false,
+                )
+                && ($mode === null || self::quietly(static fn(): bool => chmod($temporary, $mode)))
+                && ($verify === null || $verify($temporary))
+                && self::quietly(static fn(): bool => rename($temporary, $path));
+        } finally {
+            // On every failure, a throwing $verify included, the temporary file goes.
+            if (!$written && is_file($temporary)) {
+                self::quietly(static fn(): bool => unlink($temporary));
+            }
         }
 
         return $written;

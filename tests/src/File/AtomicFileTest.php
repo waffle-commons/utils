@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace WaffleTests\Commons\Utils\File;
 
 use PHPUnit\Framework\Attributes\CoversClass;
+use RuntimeException;
 use Waffle\Commons\Utils\File\AtomicFile;
 use WaffleTests\Commons\Utils\AbstractTestCase as TestCase;
 
@@ -98,6 +99,35 @@ final class AtomicFileTest extends TestCase
             $seen,
             'An unpredictable temporary name, next to the target.',
         );
+    }
+
+    public function testAVerificationThatThrowsLeavesNoTemporaryFileAndRethrows(): void
+    {
+        $path = $this->directory . '/out.php';
+
+        try {
+            AtomicFile::write(
+                $path,
+                'x',
+                verify: static fn(string $temporary): bool => throw new RuntimeException('no checker'),
+            );
+            static::fail('The exception was swallowed.');
+        } catch (RuntimeException $exception) {
+            static::assertSame('no checker', $exception->getMessage());
+        }
+
+        static::assertSame([], glob($this->directory . '/*'), 'No temporary file, no target.');
+    }
+
+    public function testARenameThatFailsLeavesNoTemporaryFile(): void
+    {
+        $path = $this->directory . '/target';
+        mkdir($path);
+
+        static::assertFalse(AtomicFile::write($path, 'x'), 'A directory cannot be replaced by a file.');
+
+        static::assertSame([$path], glob($this->directory . '/*'));
+        rmdir($path);
     }
 
     public function testAWriteThatCannotHappenReturnsFalseAndLeavesNothing(): void
