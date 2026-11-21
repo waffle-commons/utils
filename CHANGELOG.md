@@ -8,6 +8,7 @@ Released in lockstep with the Waffle Commons umbrella tag.
 ## [Unreleased]
 
 ### Added
+- `DtoShapeReader::supports()` and `whyUnsupported()`: the one rule for what is a DTO the reader builds (not an enum, marked `#[Dto]`, instantiable), which `read()` enforces and the serializer shares (M-api-async-09).
 - `File\PhpLint::passes()`: a generated PHP file's syntax checked out of process (`php -l`), shared by the code generators (S-B2-10). It fails closed: false when the checker cannot start, and when the binary is frankenphp, whose `php-cli -l` runs the file instead of linting it.
 - `File\AtomicFile::write()`: a file written whole or not at all (temporary file next to the target, unpredictable suffix, removed on every failure, a throwing verification included, optional mode, lock and verification before the rename), for the components' six hand-rolled copies (M-api-async-10).
 

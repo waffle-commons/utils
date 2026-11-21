@@ -175,6 +175,29 @@ final class DtoShapeReaderTest extends TestCase
         yield 'a private constructor' => [HiddenConstructor::class, 'it is not instantiable'];
     }
 
+    /**
+     * M-api-async-09: supports() and whyUnsupported() are the rule read() enforces, so a caller can skip what read()
+     * would refuse, with the same reason.
+     */
+    #[DataProvider('unreadableClasses')]
+    public function testSupportsAndWhyUnsupportedFollowTheRuleReadEnforces(string $class, string $reason): void
+    {
+        $reader = new DtoShapeReader();
+
+        static::assertFalse($reader->supports($class));
+        $why = $reader->whyUnsupported($class);
+        static::assertNotNull($why);
+        static::assertStringStartsWith($reason, 'it ' . $why);
+    }
+
+    public function testAConcreteDtoIsSupported(): void
+    {
+        $reader = new DtoShapeReader();
+
+        static::assertTrue($reader->supports(Customer::class));
+        static::assertNull($reader->whyUnsupported(Customer::class));
+    }
+
     #[DataProvider('unreadableClasses')]
     public function testRejectsAClassThatIsNotAConcreteDto(string $class, string $reason): void
     {

@@ -117,6 +117,39 @@ final readonly class DtoShapeReader
     }
 
     /**
+     * Whether a class is one this reader reads: the one rule for "is a #[Dto]" (M-api-async-09), which the
+     * interpreted provider and `serializer:compile` share.
+     *
+     * @assert-if-true class-string $class
+     */
+    public function supports(string $class): bool
+    {
+        return $this->whyUnsupported($class) === null;
+    }
+
+    /**
+     * Why a class is not one this reader reads, or null when it is: not a class (an enum included), not marked
+     * #[Dto], or not instantiable (abstract, an interface, a private constructor).
+     */
+    public function whyUnsupported(string $class): ?string
+    {
+        if (!class_exists($class) || enum_exists($class)) {
+            return 'is not a class';
+        }
+
+        $reflection = new ReflectionClass($class);
+        if ($reflection->getAttributes(Dto::class) === []) {
+            return 'is not marked #[Dto]';
+        }
+
+        if (!$reflection->isInstantiable()) {
+            return 'is not instantiable: a DTO is a concrete class with a public constructor';
+        }
+
+        return null;
+    }
+
+    /**
      * @param class-string $class
      *
      * @return ReflectionClass<object>
@@ -125,24 +158,12 @@ final readonly class DtoShapeReader
      */
     private function reflect(string $class): ReflectionClass
     {
-        if (!class_exists($class) || enum_exists($class)) {
-            throw new UnsupportedDtoShapeException($class, '', 'is not a class');
+        $reason = $this->whyUnsupported($class);
+        if ($reason !== null) {
+            throw new UnsupportedDtoShapeException($class, '', $reason);
         }
 
-        $reflection = new ReflectionClass($class);
-        if ($reflection->getAttributes(Dto::class) === []) {
-            throw new UnsupportedDtoShapeException($class, '', 'is not marked #[Dto]');
-        }
-
-        if (!$reflection->isInstantiable()) {
-            throw new UnsupportedDtoShapeException(
-                $class,
-                '',
-                'is not instantiable: a DTO is a concrete class with a public constructor',
-            );
-        }
-
-        return $reflection;
+        return new ReflectionClass($class);
     }
 
     /**
