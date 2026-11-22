@@ -9,6 +9,7 @@ use function array_map;
 use function explode;
 use function implode;
 use function mb_strcut;
+use function preg_match;
 use function str_contains;
 use function strlen;
 
@@ -25,12 +26,26 @@ final readonly class LoggedRequestTarget
 
     private const string REDACTED = '…';
 
+    /** A query parameter name that may be logged as it is. */
+    private const string NAME = '/^[A-Za-z0-9_.\[\]-]{1,64}$/D';
+
+    /**
+     * A query pair as logged: `name=…`, where the name is a plain one (letters, digits, `_ . - [ ]`, at most 64);
+     * anything else, a bare part (`?<token>`) or an encoded name (`a%3Db`) included, is `…` whole.
+     */
+    private static function named(string $pair): string
+    {
+        $name = explode('=', $pair, 2)[0];
+
+        return str_contains($pair, '=') && preg_match(self::NAME, $name) === 1
+            ? $name . '=' . self::REDACTED
+            : self::REDACTED;
+    }
+
     public static function of(string $path, string $query): string
     {
         $names = array_map(
-            static fn(string $pair): string => str_contains($pair, '=')
-                ? explode('=', $pair, 2)[0] . '=' . self::REDACTED
-                : $pair,
+            self::named(...),
             array_filter(explode('&', $query), static fn(string $pair): bool => $pair !== ''),
         );
         $target = ($path === '' ? '/' : $path) . ($names === [] ? '' : '?' . implode('&', $names));

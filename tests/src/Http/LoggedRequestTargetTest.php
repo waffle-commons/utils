@@ -25,7 +25,10 @@ final class LoggedRequestTargetTest extends TestCase
     {
         yield 'a path alone' => ['/orders/7', '', '/orders/7'];
         yield 'query values redacted' => ['/login', 'token=abc&next=/home', '/login?token=…&next=…'];
-        yield 'a name without a value' => ['/x', 'debug&a=1', '/x?debug&a=…'];
+        yield 'a bare part is redacted whole' => ['/x', 'debug&a=1', '/x?…&a=…'];
+        yield 'a bare token is redacted whole' => ['/cb', 'eyJhbGciOiJIUzI1NiJ9.payload.sig', '/cb?…'];
+        yield 'an encoded name is redacted whole' => ['/x', 'a%3Db=1&token%3Dabc', '/x?…&…'];
+        yield 'array names are kept' => ['/x', 'tags[]=a&tags[]=b', '/x?tags[]=…&tags[]=…'];
         yield 'an empty path' => ['', 'a=1', '/?a=…'];
         yield 'empty pairs dropped' => ['/x', '&&a=1&', '/x?a=…'];
     }
