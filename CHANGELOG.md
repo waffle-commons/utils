@@ -18,6 +18,7 @@ Released in lockstep with the Waffle Commons umbrella tag.
 - S-B1-07 (LOW, queue).
 - S-B1-08 (LOW, queue).
 - S-A01-06 (MEDIUM, utils).
+- S-A03-04 (LOW, utils).
 
 ### Fixed
 - `ClassParser::className()` no longer takes a `::class` constant fetch (an attribute argument such as `#[Attr(Other::class, name: "x")]`) or an anonymous class for the declaration, and returned the next identifier instead of the class name (M-foundation-02).
