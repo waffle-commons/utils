@@ -68,9 +68,11 @@ trait NetworkAssertionsTrait
         '::1/128', // loopback
         '::/96', // IPv4-compatible (deprecated, RFC 4291), embeds an IPv4 address
         '::ffff:0:0/96', // IPv4-mapped
+        '::ffff:0:0:0/96', // IPv4-translated (RFC 2765), embeds an IPv4 address
         '64:ff9b::/96', // NAT64 well-known prefix
         '64:ff9b:1::/48', // NAT64 local-use (RFC 8215)
         '100::/64', // discard-only
+        '100:0:0:1::/64', // dummy IPv6 prefix (RFC 9780)
         '2001::/23', // IETF protocol assignments
         '2001::/32', // Teredo (RFC 4380), embeds an IPv4 address
         '2001:2::/48', // benchmarking (RFC 5180)

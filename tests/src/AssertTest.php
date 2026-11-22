@@ -564,6 +564,8 @@ final class AssertTest extends TestCase
         yield 'documentation v6 3fff::/20' => ['3fff::1', false];
         yield 'srv6 sids 5f00::/16' => ['5f00::1', false];
         yield 'site-local v6 (deprecated) fec0::/10' => ['fec0::1', false];
+        yield 'dummy prefix 100:0:0:1::/64' => ['100:0:0:1::1', false];
+        yield 'ipv4-translated ::ffff:0:0:0/96 wrapping loopback' => ['::ffff:0:7f00:1', false];
         yield 'malformed' => ['not-an-ip', false];
         yield 'out-of-range octet' => ['999.1.1.1', false];
         yield 'empty' => ['', false];
