@@ -13,6 +13,7 @@ use function intdiv;
 use function mb_trim;
 use function ord;
 use function sprintf;
+use function str_contains;
 use function strlen;
 use function strpos;
 use function strtolower;
@@ -188,29 +189,66 @@ trait NetworkAssertionsTrait
             return false;
         }
 
-        $slash = strpos($cidr, '/');
-        if ($slash === false) {
-            return false;
-        }
-
-        $subnet = substr($cidr, 0, $slash);
-        $prefixRaw = substr($cidr, $slash + 1);
-        if ($prefixRaw === '' || !ctype_digit($prefixRaw) || filter_var($subnet, FILTER_VALIDATE_IP) === false) {
-            return false;
-        }
-
         $ipBin = inet_pton($ipTrim);
-        $subnetBin = inet_pton($subnet);
-        if ($ipBin === false || $subnetBin === false || strlen($ipBin) !== strlen($subnetBin)) {
+        if ($ipBin === false || !str_contains($cidr, '/')) {
             return false;
         }
 
-        $prefix = (int) $prefixRaw;
-        if ($prefix > (strlen($ipBin) * 8)) {
+        try {
+            [$network, $prefix] = self::parseCidr($cidr);
+        } catch (ValidationException) {
             return false;
         }
 
-        return self::binaryPrefixMatches($ipBin, $subnetBin, $prefix);
+        return self::packedInCidr($ipBin, $network, $prefix);
+    }
+
+    /**
+     * Parse an IP address or a CIDR range (`address/prefix`) into its packed network address (`inet_pton()`
+     * form, 4 or 16 bytes) and its prefix length. A bare address is a single-host range (prefix 32 or 128).
+     * The prefix is decimal digits only, at most the family's bit length. The value is not trimmed.
+     *
+     * Parse a configured list once, then test each address with {@see self::packedInCidr()}.
+     *
+     * @return array{0: string, 1: int} The packed network address and the prefix length.
+     *
+     * @throws ValidationException When the address or the prefix is invalid.
+     */
+    public static function parseCidr(string $value, ?string $message = null): array
+    {
+        $slash = strpos($value, '/');
+        $address = $slash === false ? $value : substr($value, 0, $slash);
+        $packed = filter_var($address, FILTER_VALIDATE_IP) === false ? false : inet_pton($address);
+        if ($packed === false) {
+            throw new ValidationException($message ?? sprintf('"%s" is not an IP address or a CIDR range.', $value));
+        }
+
+        $bits = strlen($packed) * 8;
+        if ($slash === false) {
+            return [$packed, $bits];
+        }
+
+        $prefixRaw = substr($value, $slash + 1);
+        if ($prefixRaw === '' || !ctype_digit($prefixRaw) || (int) $prefixRaw > $bits) {
+            throw new ValidationException($message ?? sprintf('"%s" has an invalid CIDR prefix.', $value));
+        }
+
+        return [$packed, (int) $prefixRaw];
+    }
+
+    /**
+     * True when the packed address `$packed` (`inet_pton()` form) lies inside the network that
+     * {@see self::parseCidr()} returned. False on a family mismatch (an IPv4 address is never inside an IPv6
+     * range) or a prefix outside the family's bit length.
+     */
+    public static function packedInCidr(string $packed, string $network, int $prefix): bool
+    {
+        $length = strlen($packed);
+        if ($length !== strlen($network) || $prefix < 0 || $prefix > ($length * 8)) {
+            return false;
+        }
+
+        return self::binaryPrefixMatches($packed, $network, $prefix);
     }
 
     /**
