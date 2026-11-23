@@ -8,6 +8,7 @@ Released in lockstep with the Waffle Commons umbrella tag.
 ## [Unreleased]
 
 ### Added
+- `Security\KeyMaterial`: the one rule for a configured secret's key material, shared by the components that check one (`decode()` reads hex, then canonical base64 or base64url, else the raw bytes; `isStrong()` requires 32 bytes by default, 10 distinct bytes, no repeated 8-byte sequence and no `changeme` in the key or its decoded bytes; `rule()` states it for an error message).
 - `Http\LoggedRequestTarget::of()`: a request's target as a log line records it (its path and its query's names).
 - `DtoShapeReader::isDto()`: the one rule for "is a DTO" (a class, not an enum, marked `#[Dto]`), which `read()`, the serializer's two paths and the OpenAPI generator share; a `#[Dto]` class that is not instantiable is still a DTO, which `read()` refuses with its reason (M-api-async-09).
 - `File\PhpLint::passes()`: a generated PHP file's syntax checked out of process (`php -l`), shared by the code generators (S-B2-10). It fails closed: false when the checker cannot start, and when the binary is frankenphp, whose `php-cli -l` runs the file instead of linting it.
