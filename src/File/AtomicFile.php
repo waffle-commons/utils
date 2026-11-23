@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Waffle\Commons\Utils\File;
 
 use Closure;
+use Waffle\Commons\Utils\Error\ErrorCapture;
 
 use function bin2hex;
 use function chmod;
@@ -12,8 +13,6 @@ use function file_put_contents;
 use function is_file;
 use function random_bytes;
 use function rename;
-use function restore_error_handler;
-use function set_error_handler;
 use function unlink;
 
 /**
@@ -68,11 +67,6 @@ final readonly class AtomicFile
      */
     private static function quietly(Closure $call): bool
     {
-        set_error_handler(static fn(): bool => true);
-        try {
-            return $call();
-        } finally {
-            restore_error_handler();
-        }
+        return ErrorCapture::run($call)[0];
     }
 }

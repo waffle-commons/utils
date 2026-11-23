@@ -4,12 +4,12 @@ declare(strict_types=1);
 
 namespace Waffle\Commons\Utils\File;
 
+use Waffle\Commons\Utils\Error\ErrorCapture;
+
 use function basename;
 use function fclose;
 use function proc_close;
 use function proc_open;
-use function restore_error_handler;
-use function set_error_handler;
 use function str_contains;
 use function stream_get_contents;
 use function strtolower;
@@ -34,15 +34,16 @@ final readonly class PhpLint
             return false;
         }
 
-        $pipes = [];
         // Its start-up warning is kept quiet, without `@`: a checker that cannot start fails the check.
-        set_error_handler(static fn(): bool => true);
-        try {
-            $process = proc_open([$php, '-l', $path], [1 => ['pipe', 'w'], 2 => ['pipe', 'w']], $pipes);
-        } finally {
-            restore_error_handler();
-        }
+        [$passes] = ErrorCapture::run(static fn(): bool => self::run($php, $path));
 
+        return $passes;
+    }
+
+    private static function run(string $php, string $path): bool
+    {
+        $pipes = [];
+        $process = proc_open([$php, '-l', $path], [1 => ['pipe', 'w'], 2 => ['pipe', 'w']], $pipes);
         if ($process === false) {
             return false;
         }
