@@ -14,8 +14,11 @@ use function restore_error_handler;
 use function set_error_handler;
 use function trigger_error;
 
+use const E_NOTICE;
+use const E_USER_DEPRECATED;
 use const E_USER_NOTICE;
 use const E_USER_WARNING;
+use const E_WARNING;
 
 /**
  * M-http-17: the one scoped error handler that keeps a call's warnings quiet.
@@ -45,6 +48,35 @@ final class ErrorCaptureTest extends TestCase
         static::assertInstanceOf(CapturedError::class, $error);
         static::assertSame(E_USER_WARNING, $error->severity);
         static::assertSame('second', $error->message);
+    }
+
+    public function testLeavesADeprecationToThePreviousHandler(): void
+    {
+        $seen = [];
+        set_error_handler(static function (int $severity, string $message) use (&$seen): bool {
+            $seen[] = [$severity, $message];
+
+            return true;
+        });
+
+        try {
+            [$value, $error] = ErrorCapture::run(static function (): bool {
+                trigger_error('outdated', E_USER_DEPRECATED);
+
+                return true;
+            });
+        } finally {
+            restore_error_handler();
+        }
+
+        static::assertTrue($value);
+        static::assertNull($error);
+        static::assertSame([[E_USER_DEPRECATED, 'outdated']], $seen);
+    }
+
+    public function testCapturesOnlyTheWarningAndNoticeFamily(): void
+    {
+        static::assertSame(E_WARNING | E_NOTICE | E_USER_WARNING | E_USER_NOTICE, ErrorCapture::CAPTURED);
     }
 
     public function testRestoresThePreviousHandlerAfterTheCall(): void

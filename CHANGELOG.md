@@ -9,7 +9,7 @@ Released in lockstep with the Waffle Commons umbrella tag.
 
 ### Added
 - `Assert::parseCidr()` and `Assert::packedInCidr()`: an IP address or CIDR range parsed once into its packed network address and prefix length, then matched against a packed address; `Assert::ipInCidr()` uses them (M-http-11).
-- `Error\ErrorCapture::run()`: a call run with its PHP errors kept quiet, without `@`, returning its value and the last error it raised (`Error\CapturedError`, severity and message), so a caller can tell a warning from a result; `AtomicFile` and `PhpLint` use it (M-http-17).
+- `Error\ErrorCapture::run()`: a call run with its PHP warnings and notices kept quiet, without `@`, returning its value and the last one it raised (`Error\CapturedError`, severity and message), so a caller can tell a warning from a result; any other level (a deprecation) is passed on to the previous handler (`ErrorCapture::CAPTURED` names the levels kept quiet); `AtomicFile` and `PhpLint` use it (M-http-17).
 - `Http\DefaultPort`: the one scheme-to-default-port table (`of()`, `isDefault()`, and `web()` for `http` and `https` only), shared by the URI value, the request mapper, the HTTP client, CORS and the credentials allow-list (M-http-20).
 - `Codec\Base64Url`: the one unpadded base64url codec (RFC 4648 §5, strict decode returning null on malformed input) for the security and auth paths (M-security-05).
 - `Security\KeyMaterial`: the one rule for a configured secret's key material, shared by the components that check one (`decode()` reads hex, then canonical base64 or base64url, else the raw bytes; `isStrong()` requires 32 bytes by default, 10 distinct bytes, no repeated 8-byte sequence and no `changeme` in the key or its decoded bytes; `rule()` states it for an error message).

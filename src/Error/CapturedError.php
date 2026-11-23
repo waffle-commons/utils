@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace Waffle\Commons\Utils\Error;
 
 /**
- * The last PHP error (a warning, notice or deprecation) that {@see ErrorCapture::run()} kept quiet.
+ * The last PHP warning or notice that {@see ErrorCapture::run()} kept quiet.
  */
 final readonly class CapturedError
 {
