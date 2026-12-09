@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Waffle\Commons\Utils\Exception;
 
 use InvalidArgumentException;
+use Throwable;
 use Waffle\Commons\Contracts\Exception\Validation\ValidationExceptionInterface;
 
 /**
@@ -23,11 +24,15 @@ use Waffle\Commons\Contracts\Exception\Validation\ValidationExceptionInterface;
  */
 final class ValidationException extends InvalidArgumentException implements ValidationExceptionInterface
 {
+    /**
+     * @param Throwable|null $previous The failure that caused this one, kept for the logs (D-101).
+     */
     public function __construct(
         string $message,
         private readonly ?string $field = null,
+        ?Throwable $previous = null,
     ) {
-        parent::__construct($message, 422);
+        parent::__construct($message, 422, $previous);
     }
 
     /**

@@ -13,11 +13,13 @@ use function intdiv;
 use function mb_trim;
 use function ord;
 use function sprintf;
+use function str_contains;
 use function strlen;
 use function strpos;
 use function strtolower;
 use function substr;
 
+use const FILTER_FLAG_GLOBAL_RANGE;
 use const FILTER_FLAG_IPV4;
 use const FILTER_VALIDATE_IP;
 
@@ -37,7 +39,11 @@ trait NetworkAssertionsTrait
      * ranges that must never be the target of a server-side request — the
      * blocklist behind {@see self::isPublicIp()} (SEC-02 SSRF defence).
      * Covers RFC 1918, RFC 4193, RFC 6598, loopback, link-local, multicast,
-     * IPv4-mapped IPv6 and the IETF documentation/benchmark ranges.
+     * IPv4-mapped and IPv4-compatible IPv6, the transition prefixes that embed
+     * an IPv4 address (6to4, Teredo, local-use NAT64) and every IETF
+     * documentation/benchmark range: each IANA special-purpose block (IPv4 and
+     * IPv6 registries) that is not globally reachable, named explicitly, since
+     * `FILTER_FLAG_GLOBAL_RANGE` covers only some of them.
      *
      * @var list<string>
      */
@@ -51,6 +57,7 @@ trait NetworkAssertionsTrait
         '172.16.0.0/12', // RFC 1918 private
         '192.0.0.0/24', // IETF protocol assignments
         '192.0.2.0/24', // TEST-NET-1
+        '192.88.99.0/24', // 6to4 relay anycast (deprecated, RFC 7526)
         '192.168.0.0/16', // RFC 1918 private
         '198.18.0.0/15', // benchmarking
         '198.51.100.0/24', // TEST-NET-2
@@ -60,11 +67,23 @@ trait NetworkAssertionsTrait
         // IPv6
         '::/128', // unspecified
         '::1/128', // loopback
+        '::/96', // IPv4-compatible (deprecated, RFC 4291), embeds an IPv4 address
         '::ffff:0:0/96', // IPv4-mapped
-        '64:ff9b::/96', // NAT64
+        '::ffff:0:0:0/96', // IPv4-translated (RFC 2765), embeds an IPv4 address
+        '64:ff9b::/96', // NAT64 well-known prefix
+        '64:ff9b:1::/48', // NAT64 local-use (RFC 8215)
         '100::/64', // discard-only
+        '100:0:0:1::/64', // dummy IPv6 prefix (RFC 9780)
+        '2001::/23', // IETF protocol assignments
+        '2001::/32', // Teredo (RFC 4380), embeds an IPv4 address
+        '2001:2::/48', // benchmarking (RFC 5180)
+        '2001:db8::/32', // documentation (RFC 3849)
+        '2002::/16', // 6to4 (RFC 3056), embeds an IPv4 address
+        '3fff::/20', // documentation (RFC 9637)
+        '5f00::/16', // SRv6 SIDs (RFC 9602)
         'fc00::/7', // RFC 4193 unique-local
         'fe80::/10', // link-local
+        'fec0::/10', // site-local (deprecated, RFC 3879)
         'ff00::/8', // multicast
     ];
 
@@ -137,12 +156,15 @@ trait NetworkAssertionsTrait
      *
      * The primary use is SSRF defence — validate a DNS-resolved address before
      * dialing it. IPv4-mapped IPv6 (`::ffff:0:0/96`) is treated as non-public
-     * by design, so a mapped private address cannot slip through.
+     * by design, so a mapped private address cannot slip through; so are the
+     * 6to4, Teredo and IPv4-compatible prefixes, which embed an IPv4 address.
+     * An address must pass both the engine's `FILTER_FLAG_GLOBAL_RANGE` and
+     * the explicit blocklist.
      */
     public static function isPublicIp(string $ip): bool
     {
         $trimmed = mb_trim($ip);
-        if (filter_var($trimmed, FILTER_VALIDATE_IP) === false) {
+        if (filter_var($trimmed, FILTER_VALIDATE_IP, FILTER_FLAG_GLOBAL_RANGE) === false) {
             return false;
         }
 
@@ -167,29 +189,66 @@ trait NetworkAssertionsTrait
             return false;
         }
 
-        $slash = strpos($cidr, '/');
-        if ($slash === false) {
-            return false;
-        }
-
-        $subnet = substr($cidr, 0, $slash);
-        $prefixRaw = substr($cidr, $slash + 1);
-        if ($prefixRaw === '' || !ctype_digit($prefixRaw) || filter_var($subnet, FILTER_VALIDATE_IP) === false) {
-            return false;
-        }
-
         $ipBin = inet_pton($ipTrim);
-        $subnetBin = inet_pton($subnet);
-        if ($ipBin === false || $subnetBin === false || strlen($ipBin) !== strlen($subnetBin)) {
+        if ($ipBin === false || !str_contains($cidr, '/')) {
             return false;
         }
 
-        $prefix = (int) $prefixRaw;
-        if ($prefix > (strlen($ipBin) * 8)) {
+        try {
+            [$network, $prefix] = self::parseCidr($cidr);
+        } catch (ValidationException) {
             return false;
         }
 
-        return self::binaryPrefixMatches($ipBin, $subnetBin, $prefix);
+        return self::packedInCidr($ipBin, $network, $prefix);
+    }
+
+    /**
+     * Parse an IP address or a CIDR range (`address/prefix`) into its packed network address (`inet_pton()`
+     * form, 4 or 16 bytes) and its prefix length. A bare address is a single-host range (prefix 32 or 128).
+     * The prefix is decimal digits only, at most the family's bit length. The value is not trimmed.
+     *
+     * Parse a configured list once, then test each address with {@see self::packedInCidr()}.
+     *
+     * @return array{0: string, 1: int} The packed network address and the prefix length.
+     *
+     * @throws ValidationException When the address or the prefix is invalid.
+     */
+    public static function parseCidr(string $value, ?string $message = null): array
+    {
+        $slash = strpos($value, '/');
+        $address = $slash === false ? $value : substr($value, 0, $slash);
+        $packed = filter_var($address, FILTER_VALIDATE_IP) === false ? false : inet_pton($address);
+        if ($packed === false) {
+            throw new ValidationException($message ?? sprintf('"%s" is not an IP address or a CIDR range.', $value));
+        }
+
+        $bits = strlen($packed) * 8;
+        if ($slash === false) {
+            return [$packed, $bits];
+        }
+
+        $prefixRaw = substr($value, $slash + 1);
+        if ($prefixRaw === '' || !ctype_digit($prefixRaw) || (int) $prefixRaw > $bits) {
+            throw new ValidationException($message ?? sprintf('"%s" has an invalid CIDR prefix.', $value));
+        }
+
+        return [$packed, (int) $prefixRaw];
+    }
+
+    /**
+     * True when the packed address `$packed` (`inet_pton()` form) lies inside the network that
+     * {@see self::parseCidr()} returned. False on a family mismatch (an IPv4 address is never inside an IPv6
+     * range) or a prefix outside the family's bit length.
+     */
+    public static function packedInCidr(string $packed, string $network, int $prefix): bool
+    {
+        $length = strlen($packed);
+        if ($length !== strlen($network) || $prefix < 0 || $prefix > ($length * 8)) {
+            return false;
+        }
+
+        return self::binaryPrefixMatches($packed, $network, $prefix);
     }
 
     /**

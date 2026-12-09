@@ -44,9 +44,10 @@ use function sprintf;
  *    (`public private(set)`, `public protected(set)`) and `readonly` change
  *    nothing for reading.
  *
- * The two sides are matched by name only, on purpose: a `password` parameter
- * hashed into a `passwordHash` property is accepted under one name and emitted
- * under the other.
+ * The two sides are matched by name only: a parameter and a property of the same
+ * name are one field, and a parameter with no readable property of its name is
+ * input only. Every readable property is an output, so a credential that comes
+ * in stays in a private property, never a public one.
  *
  * A field is an `int`, a `float`, a `string`, a `bool`, a backed enum, a nested
  * `#[Dto]` (`self` included), or an `array` whose element type `#[ListOf]`
@@ -116,6 +117,20 @@ final readonly class DtoShapeReader
     }
 
     /**
+     * Whether a class is a DTO: a class (not an enum) marked #[Dto]. The one rule (M-api-async-09) the reader, the
+     * serializer's two paths and the OpenAPI generator share. A DTO that is not instantiable is still a DTO, so
+     * read() refuses it with its reason instead of it being silently ignored.
+     */
+    public static function isDto(string $class): bool
+    {
+        return (
+            class_exists($class)
+            && !enum_exists($class)
+            && new ReflectionClass($class)->getAttributes(Dto::class) !== []
+        );
+    }
+
+    /**
      * @param class-string $class
      *
      * @return ReflectionClass<object>
@@ -124,15 +139,15 @@ final readonly class DtoShapeReader
      */
     private function reflect(string $class): ReflectionClass
     {
-        if (!class_exists($class) || enum_exists($class)) {
-            throw new UnsupportedDtoShapeException($class, '', 'is not a class');
+        if (!self::isDto($class)) {
+            throw new UnsupportedDtoShapeException(
+                $class,
+                '',
+                !class_exists($class) || enum_exists($class) ? 'is not a class' : 'is not marked #[Dto]',
+            );
         }
 
         $reflection = new ReflectionClass($class);
-        if ($reflection->getAttributes(Dto::class) === []) {
-            throw new UnsupportedDtoShapeException($class, '', 'is not marked #[Dto]');
-        }
-
         if (!$reflection->isInstantiable()) {
             throw new UnsupportedDtoShapeException(
                 $class,
@@ -295,7 +310,7 @@ final readonly class DtoShapeReader
             return FieldType::enum($name, $backing, $nullable);
         }
 
-        if (class_exists($name) && new ReflectionClass($name)->getAttributes(Dto::class) !== []) {
+        if (class_exists($name) && self::isDto($name)) {
             return FieldType::dto($name, $nullable);
         }
 
