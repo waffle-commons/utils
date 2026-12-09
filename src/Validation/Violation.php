@@ -16,7 +16,7 @@ final readonly class Violation implements ViolationInterface
     public function __construct(
         private string $message,
         private string $propertyPath,
-        private mixed $invalidValue,
+        private object $invalidValue,
     ) {}
 
     #[\Override]
@@ -32,7 +32,7 @@ final readonly class Violation implements ViolationInterface
     }
 
     #[\Override]
-    public function getInvalidValue(): mixed
+    public function getInvalidValue(): object
     {
         return $this->invalidValue;
     }
