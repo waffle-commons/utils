@@ -20,7 +20,6 @@ use function strtolower;
 use function substr;
 
 use const FILTER_FLAG_GLOBAL_RANGE;
-use const FILTER_FLAG_IPV4;
 use const FILTER_VALIDATE_IP;
 
 /**
@@ -127,24 +126,12 @@ trait NetworkAssertionsTrait
     public static function cidr(string $value, ?string $message = null): string
     {
         $trimmed = mb_trim($value);
-        $slash = strpos($trimmed, '/');
-        if ($slash === false) {
-            throw new ValidationException($message ?? sprintf('"%s" is not valid CIDR notation.', $value));
+        $refusal = $message ?? sprintf('"%s" is not valid CIDR notation.', $value);
+        if (!str_contains($trimmed, '/')) {
+            throw new ValidationException($refusal);
         }
 
-        $address = substr($trimmed, 0, $slash);
-        $prefixRaw = substr($trimmed, $slash + 1);
-        if ($prefixRaw === '' || !ctype_digit($prefixRaw)) {
-            throw new ValidationException($message ?? sprintf('"%s" is not valid CIDR notation.', $value));
-        }
-
-        $prefix = (int) $prefixRaw;
-        $isIpv4 = filter_var($address, FILTER_VALIDATE_IP, FILTER_FLAG_IPV4) !== false;
-        $maxPrefix = $isIpv4 ? 32 : 128;
-
-        if (filter_var($address, FILTER_VALIDATE_IP) === false || $prefix > $maxPrefix) {
-            throw new ValidationException($message ?? sprintf('"%s" is not valid CIDR notation.', $value));
-        }
+        self::parseCidr($trimmed, $refusal);
 
         return strtolower($trimmed);
     }

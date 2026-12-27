@@ -6,6 +6,7 @@ namespace WaffleTests\Commons\Utils\Exception;
 
 use LogicException;
 use PHPUnit\Framework\Attributes\CoversClass;
+use Waffle\Commons\Contracts\Exception\WaffleExceptionInterface;
 use Waffle\Commons\Utils\Exception\UnsupportedDtoShapeException;
 use WaffleTests\Commons\Utils\AbstractTestCase as TestCase;
 
@@ -17,6 +18,7 @@ final class UnsupportedDtoShapeExceptionTest extends TestCase
         $exception = new UnsupportedDtoShapeException('App\Dto\Order', 'property $total', 'declares no type');
 
         static::assertInstanceOf(LogicException::class, $exception);
+        static::assertInstanceOf(WaffleExceptionInterface::class, $exception);
         static::assertSame('App\Dto\Order', $exception->dtoClass);
         static::assertSame('property $total', $exception->member);
         static::assertSame(

@@ -99,6 +99,35 @@ final class AssertCidrTest extends TestCase
         static::assertSame($expected, Assert::packedInCidr((string) inet_pton($address), $network, $prefix));
     }
 
+    /**
+     * M-foundation-02: the validator and the parser read one notation. What the validator accepts, the parser
+     * reads; what it refuses keeps the validator's own message.
+     */
+    public function testTheValidatorReadsTheNotationTheParserReads(): void
+    {
+        foreach (['10.0.0.0/0', '10.0.0.0/32', '::/0', '2001:db8::/128', '::ffff:10.0.0.1/96'] as $range) {
+            static::assertSame($range, Assert::cidr($range));
+            static::assertCount(2, Assert::parseCidr($range));
+        }
+
+        foreach ([
+            '10.0.0.0',
+            '10.0.0.0/',
+            '10.0.0.0/33',
+            '10.0.0.0/+8',
+            '10.0.0.0/8/8',
+            '::/129',
+            '127.1/8',
+        ] as $refused) {
+            try {
+                Assert::cidr($refused);
+                static::fail($refused);
+            } catch (ValidationException $exception) {
+                static::assertSame('"' . $refused . '" is not valid CIDR notation.', $exception->getMessage());
+            }
+        }
+    }
+
     public function testPackedInCidrRefusesAPrefixOutsideTheFamily(): void
     {
         $network = (string) inet_pton('10.0.0.0');

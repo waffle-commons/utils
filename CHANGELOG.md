@@ -8,6 +8,7 @@ Released in lockstep with the Waffle Commons umbrella tag.
 ## [Unreleased]
 
 ### Added
+- `Http\NumericHost::isShorthand()`: true for a host whose last label is a number but which is not a dotted-quad IPv4 address (`127.1`, `2130706433`, `0x7f000001`, a trailing dot included). A resolver reads such a host as an address no address rule has seen; `waffle-commons/http` and `waffle-commons/http-client` refuse it with this one rule.
 - `ValidationException` takes an optional `?Throwable $previous`, its cause (D-101): it is the class waffle's and runtime's own `ValidationException` copies are deprecated in favour of.
 - `Assert::parseCidr()` and `Assert::packedInCidr()`: an IP address or CIDR range parsed once into its packed network address and prefix length, then matched against a packed address; `Assert::ipInCidr()` uses them (M-http-11).
 - `Error\ErrorCapture::run()`: a call run with its PHP warnings and notices kept quiet, without `@`, returning its value and the last one it raised (`Error\CapturedError`, severity and message), so a caller can tell a warning from a result; any other level (a deprecation) is passed on to the previous handler (`ErrorCapture::CAPTURED` names the levels kept quiet); `AtomicFile` and `PhpLint` use it (M-http-17).
@@ -32,12 +33,14 @@ Released in lockstep with the Waffle Commons umbrella tag.
 - `ClassParser::className()` no longer takes a `::class` constant fetch (an attribute argument such as `#[Attr(Other::class, name: "x")]`) or an anonymous class for the declaration, and returned the next identifier instead of the class name (M-foundation-02).
 
 ### Changed
+- `UnsupportedDtoShapeException` implements the contracts' `WaffleExceptionInterface`, like every other exception of the framework.
 - `Codec\Base64Url::decode()` reads the unpadded spelling `encode()` writes and no other: a value with `=` padding is null.
 - **The 0.1.0-beta8 validation contract (FRZ-01).** `Violation::getInvalidValue()` returns `object`, the validated object, as `ViolationInterface` now declares, and the constructor takes it as `object` (D-169); the failing value is at `getPropertyPath()`. `AssertValidator::validate()` documents its groups as `list<string>` (D-165).
 - CI: TruffleHog v3.100.1 (pinned with its `version:` input), igor-php 0.11.0 (pinned for every step of the igor job), Composer 2.11.2 and the Codecov CLI v11.3.2, each a fixed release.
 - Development dependencies: PHPUnit 12.5.45, psalm 6.21.4, igor-php `^0.11.0` and mago `^1.61`. `phpunit.xml` drops `cacheResult`, the PHPUnit 12.5 default.
 - `igor.json`: `Psr\` is back among the safe namespaces, which igor's own defaults include.
 - `Assert::range()`, `positive()`, `greaterThanOrEqual()` and `lessThanOrEqual()` declare that they return the value they were given (`@template T of int|float`). A property hook that validates an `int` through them keeps `int` for static analysis, where mago 1.61 reports the former `int|float` return as an invalid assignment.
+- `Assert::cidr()` reads its value with `Assert::parseCidr()`, the one CIDR parser, instead of its own copy (M-foundation-02); what it accepts, returns and says is unchanged.
 
 ## [0.1.0-beta7] — 2026-11
 

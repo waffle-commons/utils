@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Waffle\Commons\Utils\Exception;
 
 use LogicException;
+use Waffle\Commons\Contracts\Exception\WaffleExceptionInterface;
 
 /**
  * A class cannot be read as a DTO shape.
@@ -19,7 +20,7 @@ use LogicException;
  * the DTO, never a client error, so it extends `LogicException` and maps to no
  * HTTP status.
  */
-final class UnsupportedDtoShapeException extends LogicException
+final class UnsupportedDtoShapeException extends LogicException implements WaffleExceptionInterface
 {
     /**
      * @param string $dtoClass The class being read.
