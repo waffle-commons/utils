@@ -25,6 +25,7 @@ Released in lockstep with the Waffle Commons umbrella tag.
 - S-B1-08 (LOW, queue).
 - S-A01-06 (MEDIUM, utils).
 - S-A03-04 (LOW, utils).
+- Second audit, S-A04-02 (LOW, utils): `Codec\Base64Url::decode()` returns null for every spelling `encode()` does not write, padded input included.
 
 ### Fixed
 - `ClassParser::className()` no longer takes a `::class` constant fetch (an attribute argument such as `#[Attr(Other::class, name: "x")]`) or an anonymous class for the declaration, and returned the next identifier instead of the class name (M-foundation-02).

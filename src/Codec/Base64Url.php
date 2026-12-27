@@ -25,8 +25,9 @@ final readonly class Base64Url
     }
 
     /**
-     * The bytes an unpadded (or padded) base64url value encodes, or null on any malformed input: strict mode,
-     * no character is skipped.
+     * The bytes an unpadded base64url value encodes, or null on anything encode() would not have written: a
+     * character outside the alphabet, padding, whitespace, unused trailing bits that are not zero. One value has
+     * one spelling, so a token compared, cached or revoked as a string is the token that was signed.
      */
     public static function decode(string $value): ?string
     {
@@ -35,6 +36,7 @@ final readonly class Base64Url
 
         $decoded = base64_decode($padded, strict: true);
 
-        return $decoded === false ? null : $decoded;
+        // Strict mode alone still takes `+`, `/`, padding, runs of whitespace and any unused bits.
+        return $decoded !== false && self::encode($decoded) === $value ? $decoded : null;
     }
 }

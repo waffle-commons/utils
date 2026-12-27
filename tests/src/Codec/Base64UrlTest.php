@@ -35,10 +35,12 @@ final class Base64UrlTest extends TestCase
         static::assertSame('', Base64Url::encode(''));
     }
 
-    public function testDecodesPaddedInputToo(): void
+    public function testDecodesTheOneSpellingEncodeWrites(): void
     {
-        static::assertSame('a', Base64Url::decode('YQ=='));
         static::assertSame('a', Base64Url::decode('YQ'));
+        static::assertSame('ab', Base64Url::decode('YWI'));
+        static::assertSame("\xfb\xff", Base64Url::decode('-_8'));
+        static::assertSame('', Base64Url::decode(''));
     }
 
     /**
@@ -50,6 +52,28 @@ final class Base64UrlTest extends TestCase
         yield 'a percent sign' => ['YW%j'];
         yield 'a lone trailing character' => ['YWJjZ'];
         yield 'too much padding' => ['YQ==='];
+    }
+
+    /**
+     * S-A04-02: each of these decodes to the bytes of a value encode() writes another way.
+     *
+     * @return iterable<string, array{string}>
+     */
+    public static function otherSpellings(): iterable
+    {
+        yield 'padding, for YQ' => ['YQ=='];
+        yield 'the plus of plain base64, for -_8' => ['+_8'];
+        yield 'the slash of plain base64, for -_8' => ['-/8'];
+        yield 'a trailing line break, for YWJj' => ["YWJj\n"];
+        yield 'four spaces, which strict mode skips, for YWJj' => ['YWJj    '];
+        yield 'unused bits set after one byte, for YQ' => ['YR'];
+        yield 'unused bits set after two bytes, for YWI' => ['YWJ'];
+    }
+
+    #[DataProvider('otherSpellings')]
+    public function testDecodeRejectsEveryOtherSpellingOfAValue(string $value): void
+    {
+        static::assertNull(Base64Url::decode($value));
     }
 
     #[DataProvider('malformed')]
