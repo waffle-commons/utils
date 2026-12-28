@@ -37,9 +37,11 @@ Released in lockstep with the Waffle Commons umbrella tag.
 - `UnsupportedDtoShapeException` implements the contracts' `WaffleExceptionInterface`, like every other exception of the framework.
 - `Codec\Base64Url::decode()` reads the unpadded spelling `encode()` writes and no other: a value with `=` padding is null.
 - **The 0.1.0-beta8 validation contract (FRZ-01).** `Violation::getInvalidValue()` returns `object`, the validated object, as `ViolationInterface` now declares, and the constructor takes it as `object` (D-169); the failing value is at `getPropertyPath()`. `AssertValidator::validate()` documents its groups as `list<string>` (D-165).
+- **Breaking:** requires PHP `^8.5.14` (was `^8.5`), the security release of December 2026.
 - CI: TruffleHog v3.100.1 (pinned with its `version:` input), igor-php 0.11.0 (pinned for every step of the igor job), Composer 2.11.2 and the Codecov CLI v11.3.2, each a fixed release.
 - Development dependencies: PHPUnit 12.5.45, psalm 6.21.4, igor-php `^0.11.0` and mago `^1.61`. `phpunit.xml` drops `cacheResult`, the PHPUnit 12.5 default.
 - `composer igor` runs `scripts/igor-pinned.sh`: igor-php 0.11.0, the release pinned there, kept in `vendor/` after its first download.
+- `composer mago` runs `scripts/mago-pinned.sh`: Mago 1.61.0, the release pinned there, checked against its SHA-256 before it runs, kept in `vendor/` after its first download.
 - `igor.json`: `Psr\` is back among the safe namespaces, which igor's own defaults include.
 - `Assert::range()`, `positive()`, `greaterThanOrEqual()` and `lessThanOrEqual()` declare that they return the value they were given (`@template T of int|float`). A property hook that validates an `int` through them keeps `int` for static analysis, where mago 1.61 reports the former `int|float` return as an invalid assignment.
 - `Assert::cidr()` reads its value with `Assert::parseCidr()`, the one CIDR parser, instead of its own copy (M-foundation-02); what it accepts, returns and says is unchanged.
