@@ -35,9 +35,11 @@ final class AssertValidatorTest extends TestCase
         static::assertFalse($result->isValid());
         $violations = $result->getViolations();
         static::assertCount(1, $violations);
-        static::assertStringContainsString('not a valid email address', $violations[0]->getMessage());
-        static::assertSame('', $violations[0]->getPropertyPath());
-        static::assertSame($sample, $violations[0]->getInvalidValue());
+        $violation = $violations[0] ?? null;
+        static::assertNotNull($violation);
+        static::assertStringContainsString('not a valid email address', $violation->getMessage());
+        static::assertSame('', $violation->getPropertyPath());
+        static::assertSame($sample, $violation->getInvalidValue());
     }
 
     public function testFieldScopedFailureMapsToPropertyPath(): void
@@ -47,8 +49,10 @@ final class AssertValidatorTest extends TestCase
         static::assertFalse($result->isValid());
         $violations = $result->getViolations();
         static::assertCount(1, $violations);
-        static::assertSame('email', $violations[0]->getPropertyPath());
-        static::assertSame('Field-scoped failure.', $violations[0]->getMessage());
+        $violation = $violations[0] ?? null;
+        static::assertNotNull($violation);
+        static::assertSame('email', $violation->getPropertyPath());
+        static::assertSame('Field-scoped failure.', $violation->getMessage());
     }
 
     public function testNonSelfValidatingObjectIsConsideredValid(): void

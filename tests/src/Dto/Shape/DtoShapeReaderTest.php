@@ -67,12 +67,12 @@ final class DtoShapeReaderTest extends TestCase
     {
         $shape = new DtoShapeReader()->read(Customer::class);
 
-        // `alias` is write-only (a virtual property with only a `set` hook) and
-        // `schema` is static: neither is an output. `password` goes in and
-        // `passwordHash` comes out.
-        static::assertSame(['email', 'passwordHash', 'display', 'id', 'nickname'], $this->names($shape->outputs));
+        // `alias` is write-only (a virtual property with only a `set` hook),
+        // `schema` is static and `passwordHash` is private: none is an output.
+        // `password` goes in and stays in.
+        static::assertSame(['email', 'display', 'id', 'nickname'], $this->names($shape->outputs));
         static::assertSame(
-            [false, false, true, false, false],
+            [false, true, false, false],
             array_map(static fn(OutputField $output): bool => $output->computed, $shape->outputs),
         );
         static::assertNull($shape->output('password'));
@@ -173,6 +173,28 @@ final class DtoShapeReaderTest extends TestCase
         yield 'a missing class' => ['WaffleTests\Commons\Utils\Dto\Shape\Fixture\Missing', 'it is not a class'];
         yield 'an abstract class' => [AbstractShape::class, 'it is not instantiable'];
         yield 'a private constructor' => [HiddenConstructor::class, 'it is not instantiable'];
+    }
+
+    /**
+     * M-api-async-09: isDto() is the one rule for "is a DTO": a class (not an enum) marked #[Dto]. A #[Dto] class
+     * that is not instantiable is still a DTO, so read() refuses it with its reason rather than it being ignored.
+     *
+     * @return iterable<string, array{string, bool}>
+     */
+    public static function dtoOrNot(): iterable
+    {
+        yield 'a concrete DTO' => [Customer::class, true];
+        yield 'an abstract #[Dto] class' => [AbstractShape::class, true];
+        yield 'a #[Dto] class with a private constructor' => [HiddenConstructor::class, true];
+        yield 'a class without #[Dto]' => [stdClass::class, false];
+        yield 'an enum' => [Status::class, false];
+        yield 'a missing class' => ['WaffleTests\\Commons\\Utils\\Dto\\Shape\\Fixture\\Missing', false];
+    }
+
+    #[DataProvider('dtoOrNot')]
+    public function testIsDtoIsTheOneRule(string $class, bool $isDto): void
+    {
+        static::assertSame($isDto, DtoShapeReader::isDto($class));
     }
 
     #[DataProvider('unreadableClasses')]

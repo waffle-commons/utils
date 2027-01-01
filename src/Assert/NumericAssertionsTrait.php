@@ -19,6 +19,12 @@ use function sprintf;
 trait NumericAssertionsTrait
 {
     /**
+     * @template T of int|float
+     *
+     * @param T $value
+     *
+     * @return T `$value`, unchanged.
+     *
      * @throws ValidationException When `$value` is below `$threshold`.
      */
     public static function greaterThanOrEqual(
@@ -34,6 +40,12 @@ trait NumericAssertionsTrait
     }
 
     /**
+     * @template T of int|float
+     *
+     * @param T $value
+     *
+     * @return T `$value`, unchanged.
+     *
      * @throws ValidationException When `$value` is above `$threshold`.
      */
     public static function lessThanOrEqual(int|float $value, int|float $threshold, ?string $message = null): int|float
@@ -47,6 +59,12 @@ trait NumericAssertionsTrait
 
     /**
      * Assert an inclusive numeric window.
+     *
+     * @template T of int|float
+     *
+     * @param T $value
+     *
+     * @return T `$value`, unchanged: an `int` property hook keeps its `int`.
      *
      * @throws ValidationException When `$value` is outside [$min, $max].
      */
@@ -63,6 +81,12 @@ trait NumericAssertionsTrait
 
     /**
      * Assert a strictly positive number (`> 0`).
+     *
+     * @template T of int|float
+     *
+     * @param T $value
+     *
+     * @return T `$value`, unchanged.
      *
      * @throws ValidationException When `$value` is zero or negative.
      */

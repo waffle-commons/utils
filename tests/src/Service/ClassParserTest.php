@@ -99,6 +99,32 @@ final class ClassParserTest extends TestCase
         static::assertSame('App\\RealDefinition', $this->parser->className($this->tmp($content)));
     }
 
+    public function testIgnoresClassConstantAndNamedArgumentInAPrecedingAttribute(): void
+    {
+        $file = $this->tmp('namespace App; #[Attr(Other::class, name: "x")] final class Real {}');
+        static::assertSame('App\\Real', $this->parser->className($file));
+    }
+
+    public function testIgnoresClassConstantFollowedByAConstantFetchInAnAttribute(): void
+    {
+        $file = $this->tmp(
+            'namespace App; #[Listener(event: Event::class, priority: Order::FIRST)] final class Real {}',
+        );
+        static::assertSame('App\\Real', $this->parser->className($file));
+    }
+
+    public function testIgnoresAnAnonymousClassBeforeTheDeclaration(): void
+    {
+        $file = $this->tmp('namespace App; $a = new class extends Base implements Contract {}; final class Real {}');
+        static::assertSame('App\\Real', $this->parser->className($file));
+    }
+
+    public function testDetectsBackedEnum(): void
+    {
+        $file = $this->tmp('namespace App\\Enums; enum Level: string { case Low = "low"; }');
+        static::assertSame('App\\Enums\\Level', $this->parser->className($file));
+    }
+
     public function testHandlesComplexSpacingAndComments(): void
     {
         $content = <<<PHP

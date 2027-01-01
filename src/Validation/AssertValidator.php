@@ -28,6 +28,8 @@ final class AssertValidator implements ValidatorInterface
     /**
      * The `$groups` argument is reserved for group-filtered validation; the
      * Assert-based validator currently runs every rule the object declares.
+     *
+     * @param list<string> $groups
      */
     #[\Override]
     public function validate(object $value, array $groups = []): ValidationResultInterface
